@@ -301,6 +301,10 @@ function ReportFieldInlineInput({reportField, fieldKey, value, isDisabled, error
             ref={textInputRef}
             textInputContainerStyles={textInputContainerStyles}
             shouldShowLabelTooltipWhenTruncated
+            // The field stays focusable after the report is approved so keyboard users can still land on it, but the
+            // input is read-only. A read-only input still draws a caret, the same way a list field does when only the
+            // keyboard is suppressed, so the caret has to be hidden separately.
+            caretHidden={isReadOnly}
         />,
     );
 }

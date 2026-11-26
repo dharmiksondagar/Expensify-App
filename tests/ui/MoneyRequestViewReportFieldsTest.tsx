@@ -179,9 +179,9 @@ const renderReportFields = async (
     fieldCount: number,
     extraFields: OnyxTypes.PolicyReportField[] = [],
     reportOnlyFields: OnyxTypes.PolicyReportField[] = [],
-    options: {report?: Partial<OnyxTypes.Report>; reportNameValuePairs?: OnyxTypes.ReportNameValuePairs} = {},
+    options: {report?: Partial<OnyxTypes.Report>; reportNameValuePairs?: OnyxTypes.ReportNameValuePairs; policy?: Partial<OnyxTypes.Policy>} = {},
 ) => {
-    const policy = buildPolicy(fieldCount, extraFields);
+    const policy = {...buildPolicy(fieldCount, extraFields), ...options.policy};
     const report = {...buildReport(reportOnlyFields), ...options.report};
 
     await act(async () => {
@@ -468,6 +468,26 @@ describe('MoneyRequestViewReportFields', () => {
 
         // Then the text field is untouched and still shows its cursor.
         expect(screen.getByLabelText('Field1')).not.toHaveProp('caretHidden', true);
+    });
+
+    it('hides the text cursor on a report field the employee can no longer edit', async () => {
+        // Given an approved expense whose text field has no value. The employee still owns the report, but approval
+        // locks report fields for anyone who is not a workspace admin, which is the field the caret showed up on.
+        await renderReportFields(0, [buildEmptyField()], [], {
+            policy: {role: CONST.POLICY.ROLE.USER},
+            report: {
+                stateNum: CONST.REPORT.STATE_NUM.APPROVED,
+                statusNum: CONST.REPORT.STATUS_NUM.APPROVED,
+            },
+        });
+
+        // When that locked field is on screen
+        const lockedField = screen.getByLabelText('EmptyField');
+
+        // Then it stays focusable and read-only, and the caret is hidden. Leaving it visible made the empty field
+        // look editable after approval even though typing could not change the value.
+        expect(lockedField).toHaveProp('disabled', true);
+        expect(lockedField).toHaveProp('caretHidden', true);
     });
 
     it('opens the option list in place when a list field is pressed', async () => {
